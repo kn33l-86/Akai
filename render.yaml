@@ -1,9 +1,0 @@
-# Render blueprint for the Akai room server (also serves the game page).
-services:
-  - type: web
-    name: akai
-    runtime: node
-    rootDir: samurai-duel
-    buildCommand: npm install
-    startCommand: node server.js
-    plan: free

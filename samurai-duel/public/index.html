@@ -78,7 +78,7 @@
         </div>
         <label class="check"><input type="checkbox" id="fillBots" checked /> Fill empty war slots with bots (uses the difficulty above)</label>
         <div class="join"><input id="codeInput" maxlength="4" placeholder="CODE" /><button id="btnJoin">Join Room</button></div>
-        <div class="server"><label for="serverInput">Room server</label><input id="serverInput" placeholder="this site" spellcheck="false" /></div>
+        <div class="server" id="serverRow"><label for="serverInput">Host’s Wi-Fi IP</label><input id="serverInput" placeholder="e.g. 192.168.1.5" spellcheck="false" /></div>
       </div>
       <div id="status"></div>
 
@@ -103,7 +103,6 @@
     </div>
   </div>
 </div>
-<script src="config.js"></script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

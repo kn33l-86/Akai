@@ -745,42 +745,47 @@ function startBotGame() {
   hostStartRound();
 }
 
-// Where the room server lives. Same host by default (node server.js); on static hosts
-// (Vercel, GitHub Pages) point it elsewhere via ?server=, the menu field, or config.js.
-const qsServer = new URLSearchParams(location.search).get('server');
-if (qsServer) settings.server = qsServer;
-$('serverInput').value = settings.server || '';
-$('serverInput').placeholder = window.AKAI_SERVER || 'this site';
-$('serverInput').onchange = () => { settings.server = $('serverInput').value.trim(); saveSettings(); };
-function staticHost() { return /vercel\.app|github\.io|netlify\.app|pages\.dev/.test(location.hostname); }
-function serverUrl() {
-  const raw = (settings.server || window.AKAI_SERVER || '').trim();
-  const secure = location.protocol === 'https:';
-  if (!raw) return `${secure ? 'wss' : 'ws'}://${location.host}`;
-  let u = raw;
-  if (/^https?:\/\//i.test(u)) u = u.replace(/^http/i, 'ws');
-  else if (!/^wss?:\/\//i.test(u)) u = `${secure ? 'wss' : 'ws'}://${u}`;
-  return new URL(u).href.replace(/\/$/, '');
+// Rooms are hosted on one player's computer (`node server.js`) over Wi-Fi.
+// A copy of the page on a website (Vercel, https) can't open ws:// to a LAN address,
+// so there the menu asks for the host's Wi-Fi IP and hands off to http://IP:3000.
+const hostedPage = location.protocol === 'https:' || /vercel\.app|github\.io|netlify\.app|pages\.dev/.test(location.hostname);
+const qs = new URLSearchParams(location.search);
+if (qs.get('name')) { settings.name = qs.get('name').slice(0, 16); $('nameInput').value = settings.name; }
+if (qs.get('weapon') && WEAPONS[qs.get('weapon')]) settings.weapon = qs.get('weapon');
+if (qs.get('scenery') && THEMES[qs.get('scenery')]) settings.scenery = qs.get('scenery');
+if ([...qs.keys()].length) { saveSettings(); history.replaceState(null, '', location.pathname); }
+$('serverRow').classList.toggle('hidden', !hostedPage);
+$('serverInput').value = settings.hostIp || '';
+$('serverInput').onchange = () => { settings.hostIp = $('serverInput').value.trim(); saveSettings(); };
+if (qs.get('code')) { $('codeInput').value = qs.get('code').toUpperCase().slice(0, 4); $('status').innerHTML = 'Connected to the host’s computer. Press <b>Join Room</b>.'; }
+else if (qs.get('make')) $('status').innerHTML = `On the host’s computer now. Press <b>${qs.get('make') === 'war' ? 'War Room' : 'Duel Room'}</b>.`;
+
+function goToHost(extra) {
+  let ip = ($('serverInput').value || '').trim().replace(/^[a-z]+:\/\//i, '').replace(/\/.*$/, '');
+  if (!ip) {
+    $('status').innerHTML = 'Wi-Fi play runs on the host’s computer: the host runs <code>node server.js</code>, then everyone types the host’s Wi-Fi IP (it prints it) into <b>Host’s Wi-Fi IP</b>.';
+    $('serverInput').focus(); return;
+  }
+  if (!/:\d+$/.test(ip)) ip += ':3000';
+  settings.hostIp = $('serverInput').value.trim(); saveSettings();
+  const q = new URLSearchParams({ name: myName(), weapon: settings.weapon, scenery: settings.scenery, ...extra });
+  location.href = `http://${ip}/?${q}`;
 }
 
 function connect(onOpen) {
   if (location.protocol === 'file:') { $('status').innerHTML = 'Run <code>node server.js</code> and open the address it prints.'; return; }
   if (G.ws) { G.ws.onclose = null; G.ws.close(); }
   $('status').textContent = 'Connecting…';
-  let url;
-  try { url = serverUrl(); } catch { $('status').textContent = 'That room server address is not valid.'; return; }
-  if (location.protocol === 'https:' && url.startsWith('ws:')) {
-    $('status').innerHTML = 'This page is HTTPS, so the room server must be <b>wss://</b> (a hosted server), not a LAN address.'; return;
-  }
-  const ws = new WebSocket(url);
+  const ws = new WebSocket(`ws://${location.host}`);
   G.ws = ws;
   ws.onopen = () => onOpen(ws);
   ws.onmessage = (ev) => onNet(JSON.parse(ev.data));
-  ws.onerror = () => { $('status').innerHTML = `Could not reach the room server at <b>${url}</b>.${staticHost() ? ' This site only hosts the page; set a room server (see README).' : ''}`; };
+  ws.onerror = () => { $('status').innerHTML = 'Could not reach the duel server. Is <code>node server.js</code> still running on the host?'; };
   ws.onclose = () => { G.ws = null; if (online() || G.room) toMenu('Connection to the server was lost.'); };
 }
 
 function createRoom(mode) {
+  if (hostedPage) return goToHost({ make: mode });
   initAudio();
   connect((ws) => ws.send(JSON.stringify({
     type: 'create', mode, name: myName(), weapon: settings.weapon, scenery: settings.scenery,
@@ -790,6 +795,7 @@ function createRoom(mode) {
 function joinRoom() {
   const code = $('codeInput').value.trim().toUpperCase();
   if (code.length !== 4) { $('status').textContent = 'Enter the 4-letter room code.'; return; }
+  if (hostedPage) return goToHost({ code });
   initAudio();
   connect((ws) => ws.send(JSON.stringify({ type: 'join', code, name: myName(), weapon: settings.weapon })));
 }
@@ -828,11 +834,7 @@ function renderLobby() {
   $('lobbyPlayers').innerHTML = slots.join('');
   const host = isHost();
   $('btnStart').classList.toggle('hidden', !host || r.mode === 'duel');
-  const custom = settings.server && settings.server !== window.AKAI_SERVER;
-  const link = staticHost() || location.protocol === 'https:'
-    ? `${location.origin}${location.pathname}${custom ? `?server=${encodeURIComponent(settings.server)}` : ''}`
-    : shareAddr;
-  const where = link ? ` Others open <b>${link}</b>${staticHost() ? '' : ' on the same Wi-Fi'},` : '';
+  const where = shareAddr ? ` Others open <b>${shareAddr}</b> on the same Wi-Fi,` : '';
   $('lobbyHint').innerHTML = r.started && !G.inGame
     ? 'Battle in progress — you will join next round.'
     : r.mode === 'duel'
