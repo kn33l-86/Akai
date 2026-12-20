@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { mesh, toon } from './toon.js';
+import { mesh as baseMesh, toon, bake } from './toon.js';
+// faceted, flat-shaded parts for a crisper low-poly look
+const mesh = (g, c, o = {}) => baseMesh(g, c, { flat: true, ...o });
 import { WEAPONS, buildWeaponModel, buildArrow, BOW_TOP, BOW_BOT } from './weapons.js';
 
 // ---------------- rules ----------------
@@ -22,7 +24,7 @@ const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion();
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // Cylinder running from y=0 to y=len, so a limb segment can be placed at its root joint without scaling.
-function segGeo(r1, r2, len, seg = 10) {
+function segGeo(r1, r2, len, seg = 6) {
   const g = new THREE.CylinderGeometry(r2, r1, len, seg);
   g.translate(0, len / 2, 0);
   return g;
@@ -156,6 +158,7 @@ export class Fighter {
     this.buildTorso();
     this.buildHead();
     this.buildLimbs();
+    this.bakeModel();
 
     // stumps
     this.stumps = {};
@@ -186,44 +189,44 @@ export class Fighter {
     const t = this.torso = new THREE.Group();
     t.rotation.order = 'YXZ';
     this.root.add(t);
-    const chest = mesh(new THREE.CylinderGeometry(0.2, 0.215, 0.5, 16), main);
-    chest.scale.z = 0.82; chest.position.y = 0.3;
-    const shoulders = mesh(new THREE.SphereGeometry(0.2, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), main);
-    shoulders.scale.set(1.12, 0.35, 0.85); shoulders.position.y = 0.54;
+    const chest = mesh(new THREE.CylinderGeometry(0.33, 0.27, 0.5, 4), main);
+    chest.rotation.y = Math.PI / 4; chest.scale.set(1, 1, 0.62); chest.position.y = 0.3;
+    const shoulders = mesh(new THREE.CylinderGeometry(0.22, 0.33, 0.08, 4), main);
+    shoulders.rotation.y = Math.PI / 4; shoulders.scale.set(1.05, 1, 0.62); shoulders.position.y = 0.58;
     // crossed kimono lapels
     for (const s of [-1, 1]) {
       const lap = mesh(new THREE.BoxGeometry(0.05, 0.36, 0.015), WHITE, { outline: 0.008 });
-      lap.position.set(0.04 * s, 0.4, 0.172); lap.rotation.set(-0.15, 0, 0.42 * s);
+      lap.position.set(0.04 * s, 0.4, 0.152); lap.rotation.set(-0.15, 0, 0.42 * s);
       t.add(lap);
     }
-    const collar = mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.08, 12), WHITE, { outline: 0.01 });
+    const collar = mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.08, 6), WHITE, { outline: 0.01 });
     collar.position.y = 0.58;
-    const obi = mesh(new THREE.CylinderGeometry(0.222, 0.225, 0.1, 16), accent === 0xffffff ? 0xffd23f : 0xffffff, { outline: 0.012 });
-    obi.scale.z = 0.85; obi.position.y = 0.06;
+    const obi = mesh(new THREE.CylinderGeometry(0.285, 0.285, 0.1, 4), accent === 0xffffff ? 0xffd23f : 0xffffff, { outline: 0.012 });
+    obi.rotation.y = Math.PI / 4; obi.scale.z = 0.66; obi.position.y = 0.06;
     const knot = mesh(new THREE.BoxGeometry(0.16, 0.08, 0.05), accent === 0xffffff ? 0xffd23f : 0xffffff, { outline: 0.01 });
-    knot.position.set(0, 0.07, -0.2);
+    knot.position.set(0, 0.07, -0.15);
     // hakama skirt flaring over the thighs
-    const skirt = mesh(new THREE.CylinderGeometry(0.225, 0.36, 0.34, 16), hakama);
-    skirt.scale.z = 0.85; skirt.position.y = -0.15;
+    const skirt = mesh(new THREE.CylinderGeometry(0.25, 0.4, 0.34, 8), hakama);
+    skirt.rotation.y = Math.PI / 8; skirt.scale.z = 0.8; skirt.position.y = -0.15;
     for (const s of [-1, 0, 1]) { // pleats
       const pl = mesh(new THREE.BoxGeometry(0.012, 0.3, 0.02), 0x1e1626, { outline: 0 });
-      pl.position.set(0.09 * s, -0.15, 0.25 - Math.abs(s) * 0.02); pl.rotation.x = -0.36;
+      pl.position.set(0.09 * s, -0.15, 0.255 - Math.abs(s) * 0.025); pl.rotation.x = -0.36;
       t.add(pl);
     }
     t.add(chest, shoulders, collar, obi, knot, skirt);
 
     if (this.style === 'samurai') {
       const lac = 0x2b2b3a;
-      const dou = mesh(new THREE.CylinderGeometry(0.218, 0.232, 0.32, 16), lac);
-      dou.scale.z = 0.86; dou.position.y = 0.27;
+      const dou = mesh(new THREE.CylinderGeometry(0.315, 0.29, 0.32, 4), lac);
+      dou.rotation.y = Math.PI / 4; dou.scale.z = 0.66; dou.position.y = 0.29;
       t.add(dou);
       for (let i = 0; i < 3; i++) {
-        const lace = mesh(new THREE.CylinderGeometry(0.236 - i * 0.005, 0.236 - i * 0.005, 0.022, 16), main, { outline: 0 });
-        lace.scale.z = 0.86; lace.position.y = 0.15 + i * 0.1;
+        const lace = mesh(new THREE.CylinderGeometry(0.3 + i * 0.006, 0.3 + i * 0.006, 0.022, 4), main, { outline: 0 });
+        lace.rotation.y = Math.PI / 4; lace.scale.z = 0.68; lace.position.y = 0.17 + i * 0.1;
         t.add(lace);
       }
       const mon = new THREE.Mesh(new THREE.CircleGeometry(0.045, 16), toon(0xffd23f));
-      mon.position.set(0, 0.32, 0.2); t.add(mon);
+      mon.position.set(0, 0.34, 0.152); t.add(mon);
       for (const s of [-1, 1]) { // sode shoulder plates
         const sode = new THREE.Group();
         const plate = mesh(new THREE.BoxGeometry(0.05, 0.2, 0.2), lac);
@@ -241,10 +244,10 @@ export class Fighter {
         t.add(k);
       }
     } else {
-      const sash = mesh(new THREE.TorusGeometry(0.11, 0.035, 6, 14), accent, { outline: 0.01 });
+      const sash = mesh(new THREE.TorusGeometry(0.11, 0.035, 4, 6), accent, { outline: 0.01 });
       sash.rotation.x = Math.PI / 2; sash.position.y = 0.58; t.add(sash);
       const patch = mesh(new THREE.BoxGeometry(0.08, 0.08, 0.01), 0xd4b483, { outline: 0.006 });
-      patch.position.set(-0.12, 0.2, 0.168); patch.rotation.z = 0.3; t.add(patch);
+      patch.position.set(-0.12, 0.2, 0.142); patch.rotation.z = 0.3; t.add(patch);
     }
     this.addHitbox('torso', new THREE.BoxGeometry(0.58, 0.64, 0.44), t, V(0, 0.28, 0));
     this.parts.torso.objs.push(t);
@@ -272,58 +275,79 @@ export class Fighter {
     this.torso.add(h);
     const neck = mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.14, 8), SKIN, { outline: 0 });
     neck.position.y = 0.04;
-    const skull = mesh(new THREE.SphereGeometry(0.19, 20, 16), SKIN);
-    skull.scale.set(1, 1.06, 1); skull.position.y = 0.23;
-    const jaw = mesh(new THREE.SphereGeometry(0.15, 14, 10), SKIN, { outline: 0 });
-    jaw.scale.set(1, 0.8, 0.95); jaw.position.set(0, 0.15, 0.03);
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), toon(0xffc9a0));
-    nose.position.set(0, 0.2, 0.19);
+    const skull = mesh(new THREE.CylinderGeometry(0.18, 0.175, 0.22, 8), SKIN);
+    skull.rotation.y = Math.PI / 8; skull.position.y = 0.27;
+    const crown = mesh(new THREE.CylinderGeometry(0.12, 0.18, 0.07, 8), SKIN, { outline: 0.02 });
+    crown.rotation.y = Math.PI / 8; crown.position.y = 0.415;
+    const jaw = mesh(new THREE.CylinderGeometry(0.175, 0.1, 0.12, 8), SKIN);
+    jaw.rotation.y = Math.PI / 8; jaw.position.y = 0.1;
+    const nose = mesh(new THREE.ConeGeometry(0.022, 0.05, 4), 0xffc9a0, { outline: 0.006 });
+    nose.rotation.x = Math.PI / 2; nose.position.set(0, 0.2, 0.18);
     const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.012, 0.01), toon(0x8a2a2a));
-    mouth.position.set(0, 0.135, 0.17); mouth.rotation.x = -0.3;
-    h.add(neck, skull, jaw, nose, mouth);
+    mouth.position.set(0, 0.125, 0.15); mouth.rotation.x = -0.3;
+    h.add(neck, skull, crown, jaw, nose, mouth);
     for (const s of [-1, 1]) {
-      const ear = mesh(new THREE.SphereGeometry(0.04, 8, 6), SKIN, { outline: 0.008 });
-      ear.scale.set(0.5, 1, 0.8); ear.position.set(0.19 * s, 0.21, -0.01);
+      const ear = mesh(new THREE.BoxGeometry(0.03, 0.07, 0.05), SKIN, { outline: 0.008 });
+      ear.position.set(0.18 * s, 0.22, -0.01); ear.rotation.y = 0.3 * s;
       const eye = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), toon(INK));
-      eye.scale.set(0.8, 1.2, 0.5); eye.position.set(0.072 * s, 0.24, 0.172);
+      eye.scale.set(0.8, 1.25, 0.5); eye.position.set(0.068 * s, 0.25, 0.163);
       const shine = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-      shine.position.set(0.072 * s + 0.008, 0.255, 0.19);
+      shine.position.set(0.068 * s + 0.008, 0.265, 0.178);
       const brow = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.016, 0.012), toon(INK));
-      brow.position.set(0.075 * s, 0.295, 0.172); brow.rotation.set(-0.2, 0, -0.38 * s);
+      brow.position.set(0.07 * s, 0.305, 0.165); brow.rotation.set(-0.2, 0, -0.38 * s);
       const blush = new THREE.Mesh(new THREE.CircleGeometry(0.03, 12), new THREE.MeshBasicMaterial({ color: 0xff9fb3, transparent: true, opacity: 0.75 }));
-      blush.position.set(0.118 * s, 0.185, 0.152); blush.rotation.y = 0.6 * s;
+      blush.position.set(0.11 * s, 0.19, 0.142); blush.rotation.y = 0.75 * s;
       const burn = mesh(new THREE.BoxGeometry(0.025, 0.09, 0.05), INK, { outline: 0 });
-      burn.position.set(0.18 * s, 0.25, 0.03);
+      burn.position.set(0.17 * s, 0.27, 0.04);
       h.add(ear, eye, shine, brow, blush, burn);
     }
     // hair: back and sides, shaved pate, folded topknot
-    const hair = mesh(new THREE.SphereGeometry(0.2, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), INK, { outline: 0 });
-    hair.position.set(0, 0.24, -0.035); hair.rotation.x = -0.75;
+    const hair = new THREE.Group();
+    const back = mesh(new THREE.BoxGeometry(0.36, 0.26, 0.1), INK, { outline: 0 });
+    back.position.set(0, 0.27, -0.14);
+    const top = mesh(new THREE.CylinderGeometry(0.13, 0.19, 0.08, 8, 1, false, Math.PI * 0.55, Math.PI * 0.9), INK, { outline: 0 });
+    top.material = toon(INK, { flatShading: true, side: THREE.DoubleSide }); top.position.y = 0.42;
+    const fringe = mesh(new THREE.BoxGeometry(0.38, 0.05, 0.3), INK, { outline: 0 });
+    fringe.position.set(0, 0.385, -0.03);
+    hair.add(back, top, fringe);
     const knot = mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.16, 8), INK, { outline: 0.01 });
-    knot.position.set(0, 0.43, -0.01); knot.rotation.x = 1.35;
+    knot.position.set(0, 0.47, -0.01); knot.rotation.x = 1.35;
     const tie = mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.03, 8), WHITE, { outline: 0 });
-    tie.position.set(0, 0.43, -0.07); tie.rotation.x = 1.35;
+    tie.position.set(0, 0.47, -0.07); tie.rotation.x = 1.35;
     h.add(hair, knot, tie);
     if (this.style === 'samurai') {
-      const band = mesh(new THREE.CylinderGeometry(0.198, 0.2, 0.05, 20), accent, { outline: 0.008 });
-      band.position.y = 0.31; band.rotation.x = -0.12;
+      const band = mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.05, 8), accent, { outline: 0.008 });
+      band.position.y = 0.36; band.rotation.x = -0.1;
       const tails = mesh(new THREE.BoxGeometry(0.05, 0.22, 0.01), accent, { outline: 0.006 });
-      tails.position.set(0.05, 0.22, -0.21); tails.rotation.set(0.35, 0, 0.35);
+      tails.position.set(0.05, 0.27, -0.2); tails.rotation.set(0.35, 0, 0.35);
       const tails2 = tails.clone(); tails2.position.x = -0.02; tails2.rotation.z = -0.15;
       h.add(band, tails, tails2);
     } else {
-      const kasa = mesh(new THREE.ConeGeometry(0.46, 0.2, 20), 0xd9b66f, { outline: 0.014 });
-      kasa.position.y = 0.47; kasa.rotation.x = -0.12;
+      const kasa = mesh(new THREE.ConeGeometry(0.46, 0.2, 10), 0xd9b66f, { outline: 0.014 });
+      kasa.position.y = 0.53; kasa.rotation.x = -0.1;
       const rim = mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.015, 20), 0xc49a52, { outline: 0 });
-      rim.position.y = 0.37; rim.rotation.x = -0.12;
+      rim.position.y = 0.43; rim.rotation.x = -0.1;
       const knob = mesh(new THREE.SphereGeometry(0.035, 8, 6), 0xc49a52, { outline: 0.008 });
-      knob.position.set(0, 0.575, -0.01);
+      knob.position.set(0, 0.635, -0.01);
       const stache = mesh(new THREE.BoxGeometry(0.09, 0.02, 0.02), INK, { outline: 0 });
-      stache.position.set(0, 0.16, 0.172);
+      stache.position.set(0, 0.155, 0.16);
       h.add(kasa, rim, knob, stache);
     }
     this.addHitbox('head', new THREE.SphereGeometry(0.25, 10, 8), h, V(0, 0.23, 0));
     this.parts.head.objs.push(h);
+  }
+
+  // merge rigid pieces so each body part is one draw call (+ outline)
+  bakeModel() {
+    const keep = new Set([this.head, this.saya, this.wakiSaya, this.quiver]);
+    bake(this.torso, { skip: (o) => keep.has(o) });
+    bake(this.head);
+    bake(this.quiver);
+    for (const L of Object.values(this.limbs)) {
+      bake(L.upper.m, { includeRoot: true });
+      bake(L.fore.m, { includeRoot: true });
+      bake(L.hand);
+    }
   }
 
   buildHand(side) {
@@ -389,6 +413,32 @@ export class Fighter {
       this.limbs[arm] = { upper, fore, hand, l1: 0.3, l2: 0.29, mid: V(0, 0, 0), end: V(0, 0, 0) };
       this.limbs[leg] = { upper: thigh, fore: shin, hand: foot, l1: 0.43, l2: 0.45, mid: V(0, 0, 0), end: V(0, 0, 0) };
     }
+  }
+
+  // floating name tag (used in war mode)
+  setNameTag(text, color) {
+    if (this.tag) { this.root.remove(this.tag); this.tag.material.map.dispose(); this.tag.material.dispose(); this.tag = null; }
+    if (!text) return;
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 64;
+    const g = c.getContext('2d');
+    g.font = 'bold 34px Trebuchet MS, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 7; g.strokeStyle = '#2b1d1d'; g.strokeText(text, 128, 34);
+    g.fillStyle = color; g.fillText(text, 128, 34);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    this.tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+    this.tag.scale.set(1.1, 0.275, 1);
+    this.tag.position.y = 2.25;
+    this.tag.renderOrder = 10;
+    this.root.add(this.tag);
+  }
+
+  dispose() {
+    this.setNameTag(null);
+    this.scene.remove(this.root);
+    this.scene.remove(this.trail.mesh);
   }
 
   addHitbox(part, geo, parent, offset) {
@@ -951,8 +1001,9 @@ export class Fighter {
   }
 
   updateDeath(dt) {
-    if (this.alive) { this.root.rotation.x = 0; return; }
+    if (this.alive) { this.root.rotation.x = 0; if (this.tag) this.tag.visible = true; return; }
     this.deathT += dt;
+    if (this.tag) this.tag.visible = false;
     const delay = this.severed.torso && !this.broken.torso ? 1.4 : this.severed.head && !this.broken.head ? 1.1 : 0.3;
     const k = clamp((this.deathT - delay) / 0.55);
     this.root.rotation.x = easeIn(k) * 1.5;

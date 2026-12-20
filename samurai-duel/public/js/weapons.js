@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mesh } from './toon.js';
+import { mesh, bake } from './toon.js';
 
 // kind: 'blade' (held on a grip/blade axis), 'fists', 'bow'
 // hands: offsets along the weapon axis for [right hand, left hand] when two-handed
@@ -145,16 +145,14 @@ export function buildArrow() {
   flet.position.y = -0.74;
   const flet2 = flet.clone(); flet2.rotation.y = Math.PI / 2;
   g.add(shaft, tip, flet, flet2);
+  bake(g, { outline: 0.005 });
   return g;
 }
 
 export function buildWeaponModel(id) {
-  switch (id) {
-    case 'katana': return blade(0.78);
-    case 'waki': return blade(0.48);
-    case 'yari': return yari();
-    case 'kama': return kama();
-    case 'yumi': return bow();
-    default: return null;
-  }
+  const make = { katana: () => blade(0.78), waki: () => blade(0.48), yari, kama, yumi: bow }[id];
+  if (!make) return null;
+  const g = make();
+  bake(g, { outline: 0.009 });
+  return g;
 }

@@ -1,5 +1,7 @@
-// AKAI — LAN duel server. Serves the game and relays messages between two players.
-// Run: node server.js   then open the printed LAN address on both machines.
+// AKAI — LAN duel server. Serves the game and runs room-coded lobbies for
+// 2-player duels and up-to-8-player war battles. Game traffic is relayed
+// between clients; each client simulates its own warrior.
+// Run: node server.js   then open the printed LAN address on every machine.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -9,6 +11,7 @@ const { WebSocketServer } = require('ws');
 const PORT = process.env.PORT || 3000;
 const ROOT = path.join(__dirname, 'public');
 const THREE_DIR = path.join(__dirname, 'node_modules', 'three');
+const MAX = { duel: 2, war: 8 };
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -45,37 +48,101 @@ const server = http.createServer((req, res) => {
   });
 });
 
-// --- Relay: first two sockets are the duelists (slot 0 and 1) ---
-const wss = new WebSocketServer({ server });
-const slots = [null, null];
+// ---------------- rooms ----------------
+const rooms = new Map();
+let nextId = 1;
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
+function newCode() {
+  let c;
+  do { c = Array.from({ length: 4 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join(''); } while (rooms.has(c));
+  return c;
+}
+const clean = (s, n = 16) => String(s || '').replace(/[<>&"]/g, '').trim().slice(0, n);
+
+function roomView(r) {
+  return {
+    code: r.code, mode: r.mode, hostId: r.hostId, scenery: r.scenery,
+    fillBots: r.fillBots, difficulty: r.difficulty, started: r.started,
+    players: [...r.players.values()].map((p) => ({ id: p.id, name: p.name, weapon: p.weapon })),
+  };
+}
 function send(ws, obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+function broadcast(r, obj, except) {
+  const s = JSON.stringify(obj);
+  for (const p of r.players.values()) if (p.ws !== except && p.ws.readyState === 1) p.ws.send(s);
+}
+function lobby(r) { broadcast(r, { type: 'lobby', room: roomView(r) }); }
 
+function leave(ws) {
+  const r = ws.room;
+  if (!r) return;
+  r.players.delete(ws.id);
+  ws.room = null;
+  console.log(`  ${ws.name} left room ${r.code}`);
+  if (!r.players.size) { rooms.delete(r.code); return; }
+  if (r.hostId === ws.id) r.hostId = r.players.keys().next().value;
+  if (r.mode === 'duel' || r.players.size < 2) r.started = false; // a broken-up duel is back to waiting
+  broadcast(r, { type: 'left', id: ws.id, hostId: r.hostId });
+  lobby(r);
+}
+
+const wss = new WebSocketServer({ server });
 wss.on('connection', (ws) => {
-  const slot = slots[0] === null ? 0 : slots[1] === null ? 1 : -1;
-  if (slot < 0) { send(ws, { type: 'full' }); ws.close(); return; }
-  slots[slot] = ws;
-  ws.slot = slot;
-  console.log(`player ${slot + 1} joined`);
-  send(ws, { type: 'welcome', slot });
-  if (slots[0] && slots[1]) {
-    send(slots[0], { type: 'start', slot: 0 });
-    send(slots[1], { type: 'start', slot: 1 });
-  }
+  ws.id = 'p' + nextId++;
+  ws.name = 'Samurai';
   ws.on('message', (data) => {
-    const other = slots[1 - slot];
-    if (other && other.readyState === 1) other.send(data.toString());
+    let m;
+    try { m = JSON.parse(data.toString()); } catch { return; }
+    const r = ws.room;
+    switch (m.type) {
+      case 'create': {
+        leave(ws);
+        const mode = m.mode === 'war' ? 'war' : 'duel';
+        const room = {
+          code: newCode(), mode, hostId: ws.id, players: new Map(), started: false,
+          scenery: clean(m.scenery, 12) || 'sakura', fillBots: !!m.fillBots, difficulty: clean(m.difficulty, 8) || 'medium',
+        };
+        rooms.set(room.code, room);
+        ws.name = clean(m.name) || 'Samurai';
+        room.players.set(ws.id, { id: ws.id, ws, name: ws.name, weapon: clean(m.weapon, 8) });
+        ws.room = room;
+        console.log(`  ${ws.name} created ${mode} room ${room.code}`);
+        send(ws, { type: 'joined', you: ws.id, room: roomView(room) });
+        return;
+      }
+      case 'join': {
+        const room = rooms.get(clean(m.code, 4).toUpperCase());
+        if (!room) return send(ws, { type: 'error', msg: 'No room with that code.' });
+        if (room.players.size >= MAX[room.mode]) return send(ws, { type: 'error', msg: 'That room is full.' });
+        leave(ws);
+        ws.name = clean(m.name) || 'Samurai';
+        room.players.set(ws.id, { id: ws.id, ws, name: ws.name, weapon: clean(m.weapon, 8) });
+        ws.room = room;
+        console.log(`  ${ws.name} joined room ${room.code}`);
+        send(ws, { type: 'joined', you: ws.id, room: roomView(room) });
+        lobby(room);
+        return;
+      }
+      case 'loadout':
+        if (r && r.players.has(ws.id)) { r.players.get(ws.id).weapon = clean(m.weapon, 8); lobby(r); }
+        return;
+      case 'leave':
+        leave(ws);
+        return;
+      default:
+        if (!r) return;
+        if (m.type === 'round' && ws.id === r.hostId) r.started = true;
+        m.from = ws.id;
+        broadcast(r, m, ws);
+    }
   });
-  ws.on('close', () => {
-    if (slots[slot] === ws) slots[slot] = null;
-    console.log(`player ${slot + 1} left`);
-    send(slots[1 - slot], { type: 'opponentLeft' });
-  });
+  ws.on('close', () => leave(ws));
 });
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log('\n  赤い AKAI — samurai duel server running\n');
   console.log(`  This machine:   http://localhost:${PORT}`);
   for (const a of lanAddresses()) console.log(`  Same Wi-Fi:     http://${a}:${PORT}`);
-  console.log('\n  Both players open the Same Wi-Fi address and press "Duel over LAN".\n');
+  console.log('\n  Everyone opens the Same Wi-Fi address. One player creates a room, the rest join with its code.\n');
 });

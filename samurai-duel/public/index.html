@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link rel="stylesheet" href="style.css" />
 <script type="importmap">
-  { "imports": { "three": "/three/build/three.module.js" } }
+  { "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }
 </script>
 </head>
 <body>
@@ -22,6 +22,7 @@
     </div>
     <div class="center">
       <div id="score">0 — 0</div>
+      <div id="teamInfo"></div>
       <div id="guardInd"></div>
     </div>
     <div class="panel right">
@@ -30,29 +31,74 @@
       <div class="body" id="bodyRemote"></div>
       <div class="stam"><div id="stamRemote"></div></div>
     </div>
+    <div id="feed"></div>
   </div>
+  <button id="btnPause" class="hidden" title="Pause (Esc)">❚❚</button>
 
   <div id="popups"></div>
   <div id="banner" class="hidden"></div>
-  <div id="hint" class="hidden">Drag with <b>LMB</b> to slash · hold <b>RMB</b> to guard (mouse height = high/mid/low) · <b>WASD</b> move · <b>Space</b> sidestep</div>
+  <div id="hint" class="hidden"></div>
+
+  <div id="pauseMenu" class="hidden">
+    <div class="card small">
+      <div class="title2">一時停止 <span>PAUSED</span></div>
+      <div id="pauseNote"></div>
+      <button id="btnResume">Resume</button>
+      <button id="btnQuit" class="alt">Quit to Menu</button>
+    </div>
+  </div>
 
   <div id="menu">
-    <div class="card">
+    <div class="card" id="mainCard">
       <div class="title">赤い <span>AKAI</span></div>
       <div class="subtitle">a cheerful duel to the dismemberment</div>
-      <div class="pick-label">Choose your weapon</div>
-      <div id="weapons"></div>
-      <div id="weapDesc"></div>
-      <button id="btnLan">⚔ Duel over LAN</button>
-      <button id="btnBot" class="alt">🌸 Practice vs Ronin Bot</button>
-      <div id="status"></div>
-      <div class="controls">
-        <h3>How to fight</h3>
-        <p><b>Strike:</b> hold left mouse and draw a stroke across your rival. The line you draw is where the weapon lands — head, arms, torso or legs. <b>Faster strokes hit harder</b> but drain more stamina. With the <b>Yumi</b>, hold left mouse to draw the bow and release to loose an arrow at the cursor.</p>
-        <p><b>Guard:</b> hold right mouse. Mouse in the top / middle / bottom third of the screen guards high / mid / low. A matching guard parries and staggers the attacker.</p>
-        <p><b>Move:</b> WASD (you always face your rival). <b>Space</b> sidesteps. Step back to make a slow strike whiff.</p>
-        <p>No health bars. Limbs take a few cuts, then they come off. Blades cut limbs off, fists break them, arrows pin them. Lose your weapon hand and you'll draw your wakizashi, and after that it's fists. Lose your legs and you kneel. Lose your head or your torso and it's over. Severed limbs bleed.</p>
+      <div class="row"><label for="nameInput">Your name</label><input id="nameInput" maxlength="14" placeholder="Samurai" /></div>
+
+      <div class="pick-label">Your weapon</div>
+      <div id="weapons" class="chips c5"></div>
+      <div id="weapDesc" class="desc"></div>
+
+      <div class="pick-label">Scenery</div>
+      <div id="themes" class="chips c4"></div>
+
+      <div class="section">
+        <div class="sec-title">🌸 Practice vs Bot</div>
+        <div class="pick-sub">Bot weapon</div>
+        <div id="botWeapons" class="chips c6"></div>
+        <div class="pick-sub">Difficulty</div>
+        <div id="diffs" class="chips c3"></div>
+        <button id="btnBot" class="alt">Start Practice</button>
       </div>
+
+      <div class="section">
+        <div class="sec-title">⚔ LAN — same Wi-Fi</div>
+        <div class="two">
+          <button id="btnDuel">Create Duel Room<small>1 vs 1</small></button>
+          <button id="btnWar">Create War Room<small>Red vs Blue · up to 8</small></button>
+        </div>
+        <label class="check"><input type="checkbox" id="fillBots" checked /> Fill empty war slots with bots (uses the difficulty above)</label>
+        <div class="join"><input id="codeInput" maxlength="4" placeholder="CODE" /><button id="btnJoin">Join Room</button></div>
+      </div>
+      <div id="status"></div>
+
+      <details class="controls">
+        <summary>How to fight</summary>
+        <p><b>Strike:</b> hold left mouse and draw a stroke across a rival. The line you draw is where the weapon lands: head, arms, torso or legs. <b>Faster strokes hit harder</b> but use more stamina. With the <b>Yumi</b>, hold left mouse to draw the bow and release to loose an arrow at the cursor.</p>
+        <p><b>Guard:</b> hold right mouse. Mouse in the top / middle / bottom third of the screen guards high / mid / low. A matching guard parries and staggers the attacker, or deflects arrows.</p>
+        <p><b>Move:</b> WASD (you face your locked target). <b>Space</b> sidesteps. <b>Tab</b> switches target in war. <b>Esc</b> pauses.</p>
+        <p>No health bars. Limbs take a few hits, then they're gone. Blades cut limbs off, fists break them, arrows pin them. Lose your weapon hand and you draw your wakizashi, then it's fists. Lose your head or torso and you're out. Severed limbs bleed.</p>
+      </details>
+    </div>
+
+    <div class="card hidden" id="lobbyCard">
+      <div class="pick-label" id="lobbyMode">WAR ROOM</div>
+      <div class="code" id="lobbyCode">----</div>
+      <div id="lobbyHint" class="desc"></div>
+      <div id="lobbyPlayers"></div>
+      <div class="pick-label">Your weapon</div>
+      <div id="lobbyWeapons" class="chips c5"></div>
+      <button id="btnStart">Start Battle</button>
+      <button id="btnLeave" class="alt">Leave Room</button>
     </div>
   </div>
 </div>

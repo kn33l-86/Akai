@@ -104,6 +104,9 @@ export class Bot {
     else { dx = flip * 0.7; dy = -0.7; }
     const parts = [target];
     if (target.startsWith('arm') && !foe.severed.torso) parts.push('torso');
-    return { dx, dy, speed: 0.3 + Math.random() * 0.55, parts, zone };
+    return { dx, dy, speed: Math.min(1, 0.12 + this.skill * 0.35 + Math.random() * 0.45), parts, zone };
   }
 }
+
+export const DIFFICULTY = { easy: 0.3, medium: 0.55, hard: 0.85 };
+export const BOT_NAMES = ['Taro', 'Jiro', 'Hanzo', 'Goemon', 'Kaito', 'Ren', 'Sora', 'Daichi', 'Isamu', 'Kenta'];

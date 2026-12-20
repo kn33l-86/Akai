@@ -9,9 +9,20 @@ npm install
 node server.js
 ```
 
-The server prints a `Same Wi-Fi` address (for example `http://192.168.1.20:3000`). Both players open it, pick a weapon and press **Duel over LAN**. To play solo, press **Practice vs Ronin Bot**. The bot picks a random weapon.
+The server prints a `Same Wi-Fi` address (for example `http://192.168.1.20:3000`). Everyone on the network opens it in a browser.
 
-On Windows, allow Node.js through the firewall on **Private networks** the first time, or the other machine can't connect.
+On Windows, allow Node.js through the firewall on **Private networks** the first time, or other machines can't connect.
+
+## Modes
+
+| Mode | Players | How to start |
+|---|---|---|
+| Practice vs Bot | 1 + bot | Pick the bot's weapon (or Random) and its difficulty (Easy, Medium or Hard), then press **Start Practice**. |
+| LAN Duel | 2 | One player presses **Create Duel Room** and shares the 4-letter code. The other types it and presses **Join Room**. The duel starts as soon as both are in. |
+| LAN War | up to 8 | One player presses **Create War Room** and shares the code. Players join, and the host presses **Start Battle**. Players alternate between the Red army (armored samurai) and the Blue army (straw-hat ronin). With **Fill empty slots with bots**, the host's machine runs bots to make 4 vs 4. The last army standing wins the round. |
+
+- **Pause (Esc or the ❚❚ button):** freezes practice games, and freezes duels for both players. In war, it only opens the menu and the battle keeps going.
+- **Scenery:** Sakura Courtyard, Winter Shrine, Bamboo Dusk or Maple Temple. In LAN rooms, the room creator's choice is used.
 
 ## Weapons
 
@@ -36,7 +47,9 @@ What happens when you lose a limb:
 | LMB drag | Strike. The stroke is raycast against the rival, so where you draw is what you hit. Faster strokes hit harder. |
 | LMB hold/release (Yumi) | Draw the bow, then loose an arrow at the cursor. A fuller draw hits harder. Arrows can miss if the target moves. |
 | RMB hold | Guard. The mouse in the top, middle or bottom third of the screen guards high, mid or low. The right line parries melee (the attacker staggers) or deflects arrows. |
-| WASD | Move. You always face your rival. |
+| WASD | Move. You always face your locked target. |
+| Tab | Switch target (war). |
+| Esc | Pause / menu. |
 | Space | Sidestep. Dodges the hit if your timing is right. |
 
 ## Body
@@ -53,4 +66,4 @@ What happens when you lose a limb:
 
 ## Netcode
 
-`server.js` serves the game and relays messages between two players. Each client is authoritative over its own body. When a hit lands, the defender's client decides the outcome and sends the result to the other client. Arrows are simulated on both clients and resolved by the target's client.
+`server.js` serves the game, hands out 4-letter room codes, and relays messages inside each room. Each client is authoritative over its own warrior, and the host also runs the war bots. When a hit lands, the defender's client decides the outcome and sends the result to the other client. Arrows are simulated on both clients and resolved by the target's client.
