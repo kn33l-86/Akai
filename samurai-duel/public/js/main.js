@@ -745,15 +745,38 @@ function startBotGame() {
   hostStartRound();
 }
 
+// Where the room server lives. Same host by default (node server.js); on static hosts
+// (Vercel, GitHub Pages) point it elsewhere via ?server=, the menu field, or config.js.
+const qsServer = new URLSearchParams(location.search).get('server');
+if (qsServer) settings.server = qsServer;
+$('serverInput').value = settings.server || '';
+$('serverInput').placeholder = window.AKAI_SERVER || 'this site';
+$('serverInput').onchange = () => { settings.server = $('serverInput').value.trim(); saveSettings(); };
+function staticHost() { return /vercel\.app|github\.io|netlify\.app|pages\.dev/.test(location.hostname); }
+function serverUrl() {
+  const raw = (settings.server || window.AKAI_SERVER || '').trim();
+  const secure = location.protocol === 'https:';
+  if (!raw) return `${secure ? 'wss' : 'ws'}://${location.host}`;
+  let u = raw;
+  if (/^https?:\/\//i.test(u)) u = u.replace(/^http/i, 'ws');
+  else if (!/^wss?:\/\//i.test(u)) u = `${secure ? 'wss' : 'ws'}://${u}`;
+  return new URL(u).href.replace(/\/$/, '');
+}
+
 function connect(onOpen) {
   if (location.protocol === 'file:') { $('status').innerHTML = 'Run <code>node server.js</code> and open the address it prints.'; return; }
   if (G.ws) { G.ws.onclose = null; G.ws.close(); }
   $('status').textContent = 'Connecting…';
-  const ws = new WebSocket(`ws://${location.host}`);
+  let url;
+  try { url = serverUrl(); } catch { $('status').textContent = 'That room server address is not valid.'; return; }
+  if (location.protocol === 'https:' && url.startsWith('ws:')) {
+    $('status').innerHTML = 'This page is HTTPS, so the room server must be <b>wss://</b> (a hosted server), not a LAN address.'; return;
+  }
+  const ws = new WebSocket(url);
   G.ws = ws;
   ws.onopen = () => onOpen(ws);
   ws.onmessage = (ev) => onNet(JSON.parse(ev.data));
-  ws.onerror = () => { $('status').textContent = 'Could not reach the duel server.'; };
+  ws.onerror = () => { $('status').innerHTML = `Could not reach the room server at <b>${url}</b>.${staticHost() ? ' This site only hosts the page; set a room server (see README).' : ''}`; };
   ws.onclose = () => { G.ws = null; if (online() || G.room) toMenu('Connection to the server was lost.'); };
 }
 
@@ -805,7 +828,11 @@ function renderLobby() {
   $('lobbyPlayers').innerHTML = slots.join('');
   const host = isHost();
   $('btnStart').classList.toggle('hidden', !host || r.mode === 'duel');
-  const where = shareAddr ? ` Others open <b>${shareAddr}</b> on the same Wi-Fi,` : '';
+  const custom = settings.server && settings.server !== window.AKAI_SERVER;
+  const link = staticHost() || location.protocol === 'https:'
+    ? `${location.origin}${location.pathname}${custom ? `?server=${encodeURIComponent(settings.server)}` : ''}`
+    : shareAddr;
+  const where = link ? ` Others open <b>${link}</b>${staticHost() ? '' : ' on the same Wi-Fi'},` : '';
   $('lobbyHint').innerHTML = r.started && !G.inGame
     ? 'Battle in progress — you will join next round.'
     : r.mode === 'duel'

@@ -109,3 +109,5 @@ details.controls summary { cursor: pointer; font-weight: 900; margin: 8px 0; }
 .kf { background: #fff8eedd; border: 2px solid #2b1d1d; border-radius: 10px; padding: 3px 10px; font-size: 13px; font-weight: bold; color: #2b1d1d;
   animation: kf 5s forwards; }
 @keyframes kf { 0% { transform: translateX(40px); opacity: 0; } 6% { transform: none; opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
+.server { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-size: 12px; font-weight: bold; color: #6b4a4a; }
+.server input { flex: 1; font: inherit; padding: 5px 8px; border: 2px solid #2b1d1d; border-radius: 8px; background: #fff; }

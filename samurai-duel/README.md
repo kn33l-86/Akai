@@ -13,6 +13,24 @@ The server prints a `Same Wi-Fi` address (for example `http://192.168.1.20:3000`
 
 On Windows, allow Node.js through the firewall on **Private networks** the first time, or other machines can't connect.
 
+## Playing online (Vercel, etc.)
+
+Vercel and other static hosts can only serve the page. They **cannot** run the
+WebSocket room server, so bot mode works there but Duel/War show "Could not reach
+the room server". The room server has to run somewhere that keeps connections open:
+
+1. **Easiest:** deploy to [Render](https://render.com) (free) with *New → Blueprint*
+   on this repo. It uses `render.yaml`, and the Render URL serves both the game and
+   the rooms. Just play at that URL. (The free tier sleeps when idle, so the first
+   visit takes ~30 s.) Railway or Fly.io work the same way: `npm install`,
+   `node server.js`.
+2. **Keep Vercel for the page:** put the Render address in `public/config.js`
+   (`window.AKAI_SERVER = 'wss://your-app.onrender.com'`) and redeploy. Players can
+   also paste it into **Room server** in the menu, or use `?server=` in the link.
+
+An HTTPS page (like Vercel) can't talk to a plain `ws://` LAN address, so for
+same-Wi-Fi play, open `http://<host-ip>:3000` from `node server.js` directly.
+
 ## Modes
 
 | Mode | Players | How to start |
