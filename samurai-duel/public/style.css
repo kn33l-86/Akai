@@ -121,3 +121,19 @@ button.mini { width: auto; margin: 0; padding: 3px 10px; font-size: 12px; box-sh
 .invite { margin: 6px 0 8px; }
 .invite button { margin: 0; }
 .invite-url { margin-top: 4px; font-size: 12px; font-weight: bold; color: #6b4a4a; user-select: all; word-break: break-all; }
+
+/* ---------- title screen ---------- */
+#titleScreen { position: absolute; inset: 0; z-index: 12; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 45%, #ffd6e255, #ff9fb388 60%, #ff7b8fcc); }
+.ts-inner { text-align: center; animation: tsIn .7s cubic-bezier(.2,1.6,.4,1) both; }
+.ts-jp { font-size: 64px; font-weight: 900; color: #fff; -webkit-text-stroke: 3px #2b1d1d; text-shadow: 4px 4px 0 #2b1d1d; line-height: 1; }
+.ts-title { font-size: clamp(96px, 20vw, 190px); font-weight: 900; color: #e8304a; -webkit-text-stroke: 5px #2b1d1d;
+  text-shadow: 9px 9px 0 #2b1d1d; line-height: .95; letter-spacing: 6px; animation: tsBob 3s ease-in-out infinite; }
+.ts-sub { margin: 6px 0 26px; color: #2b1d1d; font-style: italic; font-weight: bold; font-size: 18px; }
+#btnPlay { width: 260px; margin: 0 auto; font-size: 34px; letter-spacing: 6px; padding: 14px; box-shadow: 6px 6px 0 #2b1d1d; }
+.ts-hint { margin-top: 14px; font-weight: bold; color: #2b1d1d; animation: tsBlink 1.4s ease-in-out infinite; }
+.ts-hint kbd { background: #fff8ee; border: 2px solid #2b1d1d; border-radius: 6px; padding: 1px 8px; box-shadow: 2px 2px 0 #2b1d1d; font-family: inherit; }
+@keyframes tsIn { from { transform: scale(.6) translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes tsBob { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-8px) rotate(1.5deg); } }
+@keyframes tsBlink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.pop-in { animation: tsIn .35s cubic-bezier(.2,1.4,.4,1) both; }

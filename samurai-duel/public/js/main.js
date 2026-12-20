@@ -764,6 +764,18 @@ if (!hostedPage && (autoJoin.length === 4 || autoMake)) {
   if (autoJoin) $('codeInput').value = autoJoin;
   setTimeout(() => (autoJoin.length === 4 ? joinRoom() : createRoom(autoMake)), 0);
 }
+// Title screen: just the name and Play. Invite links skip straight to the menu.
+function enterMenu() {
+  if ($('titleScreen').classList.contains('hidden')) return;
+  initAudio(); sfx.gong();
+  $('titleScreen').classList.add('hidden');
+  $('menu').classList.remove('hidden');
+  $('mainCard').classList.add('pop-in');
+}
+$('btnPlay').onclick = enterMenu;
+addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !$('titleScreen').classList.contains('hidden')) { e.preventDefault(); enterMenu(); } });
+if (!hostedPage && (autoJoin.length === 4 || autoMake)) { $('titleScreen').classList.add('hidden'); $('menu').classList.remove('hidden'); }
+
 // Browsers keep audio muted until the first click; unlock it on any interaction.
 addEventListener('pointerdown', () => initAudio(), { once: true });
 addEventListener('keydown', () => initAudio(), { once: true });
