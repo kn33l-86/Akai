@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>赤い AKAI — Duel of the Cherry Blossoms</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="stylesheet" href="style.css" />
+<script type="importmap">
+  { "imports": { "three": "/three/build/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="ink"></canvas>
+
+  <div id="hud" class="hidden">
+    <div class="panel left">
+      <div class="name" id="nameLocal">You</div>
+      <div class="weap" id="weapLocal"></div>
+      <div class="body" id="bodyLocal"></div>
+      <div class="stam"><div id="stamLocal"></div></div>
+    </div>
+    <div class="center">
+      <div id="score">0 — 0</div>
+      <div id="guardInd"></div>
+    </div>
+    <div class="panel right">
+      <div class="name" id="nameRemote">Rival</div>
+      <div class="weap" id="weapRemote"></div>
+      <div class="body" id="bodyRemote"></div>
+      <div class="stam"><div id="stamRemote"></div></div>
+    </div>
+  </div>
+
+  <div id="popups"></div>
+  <div id="banner" class="hidden"></div>
+  <div id="hint" class="hidden">Drag with <b>LMB</b> to slash · hold <b>RMB</b> to guard (mouse height = high/mid/low) · <b>WASD</b> move · <b>Space</b> sidestep</div>
+
+  <div id="menu">
+    <div class="card">
+      <div class="title">赤い <span>AKAI</span></div>
+      <div class="subtitle">a cheerful duel to the dismemberment</div>
+      <div class="pick-label">Choose your weapon</div>
+      <div id="weapons"></div>
+      <div id="weapDesc"></div>
+      <button id="btnLan">⚔ Duel over LAN</button>
+      <button id="btnBot" class="alt">🌸 Practice vs Ronin Bot</button>
+      <div id="status"></div>
+      <div class="controls">
+        <h3>How to fight</h3>
+        <p><b>Strike:</b> hold left mouse and draw a stroke across your rival. The line you draw is where the weapon lands — head, arms, torso or legs. <b>Faster strokes hit harder</b> but drain more stamina. With the <b>Yumi</b>, hold left mouse to draw the bow and release to loose an arrow at the cursor.</p>
+        <p><b>Guard:</b> hold right mouse. Mouse in the top / middle / bottom third of the screen guards high / mid / low. A matching guard parries and staggers the attacker.</p>
+        <p><b>Move:</b> WASD (you always face your rival). <b>Space</b> sidesteps. Step back to make a slow strike whiff.</p>
+        <p>No health bars. Limbs take a few cuts, then they come off. Blades cut limbs off, fists break them, arrows pin them. Lose your weapon hand and you'll draw your wakizashi, and after that it's fists. Lose your legs and you kneel. Lose your head or your torso and it's over. Severed limbs bleed.</p>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
