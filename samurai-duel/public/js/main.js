@@ -757,8 +757,16 @@ if ([...qs.keys()].length) { saveSettings(); history.replaceState(null, '', loca
 $('serverRow').classList.toggle('hidden', !hostedPage);
 $('serverInput').value = settings.hostIp || '';
 $('serverInput').onchange = () => { settings.hostIp = $('serverInput').value.trim(); saveSettings(); };
-if (qs.get('code')) { $('codeInput').value = qs.get('code').toUpperCase().slice(0, 4); $('status').innerHTML = 'Connected to the host’s computer. Press <b>Join Room</b>.'; }
-else if (qs.get('make')) $('status').innerHTML = `On the host’s computer now. Press <b>${qs.get('make') === 'war' ? 'War Room' : 'Duel Room'}</b>.`;
+// Invite links (http://host:3000/?join=CODE) join the room straight away; ?make=duel|war creates one.
+const autoJoin = (qs.get('join') || qs.get('code') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+const autoMake = ['duel', 'war'].includes(qs.get('make')) ? qs.get('make') : '';
+if (!hostedPage && (autoJoin.length === 4 || autoMake)) {
+  if (autoJoin) $('codeInput').value = autoJoin;
+  setTimeout(() => (autoJoin.length === 4 ? joinRoom() : createRoom(autoMake)), 0);
+}
+// Browsers keep audio muted until the first click; unlock it on any interaction.
+addEventListener('pointerdown', () => initAudio(), { once: true });
+addEventListener('keydown', () => initAudio(), { once: true });
 
 function goToHost(extra) {
   let ip = ($('serverInput').value || '').trim().replace(/^[a-z]+:\/\//i, '').replace(/\/.*$/, '');
@@ -795,7 +803,7 @@ function createRoom(mode) {
 function joinRoom() {
   const code = $('codeInput').value.trim().toUpperCase();
   if (code.length !== 4) { $('status').textContent = 'Enter the 4-letter room code.'; return; }
-  if (hostedPage) return goToHost({ code });
+  if (hostedPage) return goToHost({ join: code });
   initAudio();
   connect((ws) => ws.send(JSON.stringify({ type: 'join', code, name: myName(), weapon: settings.weapon })));
 }
@@ -826,10 +834,10 @@ function copyText(text, btn) {
   $('status').textContent = ''; window.__lastCopy = text;
 }
 const ipLabel = () => (String(sharePort) === '3000' ? shareIp : `${shareIp}:${sharePort}`);
-const inviteLink = () => `${shareAddr}/${G.room ? `?code=${G.room.code}` : ''}`;
+const inviteLink = () => `${shareAddr}/${G.room ? `?join=${G.room.code}` : ''}`;
 function setShareIp(ip) {
   shareIp = ip; shareAddr = `http://${ip}:${sharePort}`;
-  $('ipText').textContent = ipLabel(); $('lobbyIp').textContent = ipLabel();
+  $('ipText').textContent = ipLabel();
   if (G.room) renderLobby();
 }
 if (!hostedPage && location.protocol !== 'file:') {
@@ -845,8 +853,13 @@ if (!hostedPage && location.protocol !== 'file:') {
   }).catch(() => {});
 }
 $('btnCopyIp').onclick = (e) => copyText(ipLabel(), e.target);
-$('btnCopyLobbyIp').onclick = (e) => copyText(ipLabel(), e.target);
-$('btnCopyLink').onclick = (e) => copyText(inviteLink(), e.target);
+$('btnInvite').onclick = async (e) => {
+  const url = inviteLink();
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title: 'Akai — join my room', text: `Join my ${G.room?.mode || 'duel'} room in Akai`, url }); return; } catch {}
+  }
+  copyText(url, e.target);
+};
 
 function renderLobby() {
   const r = G.room;
@@ -866,13 +879,14 @@ function renderLobby() {
   $('lobbyPlayers').innerHTML = slots.join('');
   const host = isHost();
   $('btnStart').classList.toggle('hidden', !host || r.mode === 'duel');
-  const where = shareAddr ? ` Others open <b>${shareAddr}</b> on the same Wi-Fi,` : '';
+  const invite = shareIp ? 'Send the invite link to friends on the same Wi-Fi — opening it puts them straight in this room.' : `Friends join with code <b>${r.code}</b>.`;
   $('lobbyShare').classList.toggle('hidden', !shareIp);
+  $('inviteUrl').textContent = shareIp ? inviteLink() : '';
   $('lobbyHint').innerHTML = r.started && !G.inGame
     ? 'Battle in progress — you will join next round.'
     : r.mode === 'duel'
-      ? `${where} enter code <b>${r.code}</b> and the duel starts automatically.`
-      : `${where} enter code <b>${r.code}</b>. ${host ? 'Press Start when everyone is in.' : 'Waiting for the host to start.'}`;
+      ? `${invite} The duel starts as soon as they arrive.`
+      : `${invite} ${host ? 'Press Start when everyone is in.' : 'Waiting for the host to start.'}`;
 }
 
 function showLobby() {

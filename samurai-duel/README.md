@@ -13,18 +13,14 @@ The server prints a `Same Wi-Fi` address (for example `http://192.168.1.20:3000`
 
 On Windows, allow Node.js through the firewall on **Private networks** the first time, or other machines can't connect.
 
-## Using the Vercel page
+## Inviting friends
 
-The Vercel site is just a copy of the page: bot mode works there, but rooms always
-run on the **host's computer** over Wi-Fi (a website can't run the room server, and
-an https page isn't allowed to connect to a LAN address directly).
+The host runs `node server.js`, opens the address it prints and creates a room. In the
+lobby, press **🔗 Copy invite link** and send it (chat, message, anything). Friends on
+the same Wi-Fi open the link and land straight in the room. No IP or code to type.
 
-1. The host runs `node server.js`. It prints a `Same Wi-Fi: http://192.168.x.x:3000` address.
-2. On the Vercel page, everyone types that IP into **Host's Wi-Fi IP** and presses
-   Duel/War/Join. The page switches to the host's `http://…:3000` copy, keeping your
-   name, weapon and room code. Then press the button again there.
-
-Or just open the printed `http://…:3000` address directly.
+On the Vercel page, rooms still run on the host's computer: type the host's Wi-Fi IP
+(shown in the host's menu) into **Host's Wi-Fi IP**, and the page hands you over to it.
 
 ## Modes
 
