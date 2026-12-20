@@ -111,3 +111,10 @@ details.controls summary { cursor: pointer; font-weight: 900; margin: 8px 0; }
 @keyframes kf { 0% { transform: translateX(40px); opacity: 0; } 6% { transform: none; opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
 .server { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-size: 12px; font-weight: bold; color: #6b4a4a; }
 .server input { flex: 1; font: inherit; padding: 5px 8px; border: 2px solid #2b1d1d; border-radius: 8px; background: #fff; }
+.ipbox { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; margin: 6px 0 8px; padding: 6px 8px;
+  border: 3px dashed #2b1d1d; border-radius: 10px; background: #fff7e8; font-weight: bold; font-size: 14px; color: #2b1d1d; }
+.ipbox b { font-size: 18px; letter-spacing: 1px; color: #e8304a; user-select: all; }
+button.mini { width: auto; margin: 0; padding: 3px 10px; font-size: 12px; box-shadow: 2px 2px 0 #2b1d1d; }
+.ipalt { width: 100%; font-size: 11px; font-weight: normal; color: #6b4a4a; }
+.ipalt:empty { display: none; }
+.ipalt a { color: #3b6fe0; }

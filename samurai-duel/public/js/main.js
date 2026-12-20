@@ -813,8 +813,40 @@ $('btnStart').onclick = () => {
   hostStartRound();
 };
 
-let shareAddr = '';
-fetch('/info').then((r) => r.json()).then((info) => { shareAddr = info.addresses.map((a) => `http://${a}:${info.port}`)[0] || ''; }).catch(() => {});
+// Share the host's Wi-Fi address: shown in the menu and lobby with copy buttons.
+let shareAddr = '', shareIp = '', sharePort = 3000;
+function copyText(text, btn) {
+  // execCommand works on plain-http LAN pages where navigator.clipboard is unavailable.
+  const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+  document.body.appendChild(t); t.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch {} t.remove();
+  if (!ok) navigator.clipboard?.writeText(text).catch(() => {});
+  const old = btn.dataset.label || (btn.dataset.label = btn.textContent);
+  btn.textContent = 'Copied!'; clearTimeout(btn._t); btn._t = setTimeout(() => { btn.textContent = old; }, 1200);
+  $('status').textContent = ''; window.__lastCopy = text;
+}
+const ipLabel = () => (String(sharePort) === '3000' ? shareIp : `${shareIp}:${sharePort}`);
+const inviteLink = () => `${shareAddr}/${G.room ? `?code=${G.room.code}` : ''}`;
+function setShareIp(ip) {
+  shareIp = ip; shareAddr = `http://${ip}:${sharePort}`;
+  $('ipText').textContent = ipLabel(); $('lobbyIp').textContent = ipLabel();
+  if (G.room) renderLobby();
+}
+if (!hostedPage && location.protocol !== 'file:') {
+  fetch('/info').then((r) => r.json()).then((info) => {
+    if (!info.addresses.length) return;
+    sharePort = info.port;
+    setShareIp(info.addresses[0]);
+    $('ipBox').classList.remove('hidden');
+    if (info.addresses.length > 1) {
+      $('ipAlt').innerHTML = 'Not working? Try: ' + info.addresses.slice(1).map((a) => `<a href="#" data-ip="${a}">${a}</a>`).join(' · ');
+      $('ipAlt').onclick = (e) => { const ip = e.target.dataset?.ip; if (!ip) return; e.preventDefault(); const cur = shareIp; setShareIp(ip); e.target.dataset.ip = cur; e.target.textContent = cur; };
+    }
+  }).catch(() => {});
+}
+$('btnCopyIp').onclick = (e) => copyText(ipLabel(), e.target);
+$('btnCopyLobbyIp').onclick = (e) => copyText(ipLabel(), e.target);
+$('btnCopyLink').onclick = (e) => copyText(inviteLink(), e.target);
 
 function renderLobby() {
   const r = G.room;
@@ -835,6 +867,7 @@ function renderLobby() {
   const host = isHost();
   $('btnStart').classList.toggle('hidden', !host || r.mode === 'duel');
   const where = shareAddr ? ` Others open <b>${shareAddr}</b> on the same Wi-Fi,` : '';
+  $('lobbyShare').classList.toggle('hidden', !shareIp);
   $('lobbyHint').innerHTML = r.started && !G.inGame
     ? 'Battle in progress — you will join next round.'
     : r.mode === 'duel'

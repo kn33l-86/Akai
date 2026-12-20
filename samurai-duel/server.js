@@ -23,7 +23,8 @@ function lanAddresses() {
   for (const list of Object.values(os.networkInterfaces())) {
     for (const a of list || []) if (a.family === 'IPv4' && !a.internal) out.push(a.address);
   }
-  return out;
+  const rank = (ip) => (/^192\.168\.(56|99)\./.test(ip) || /^172\.(1[6-9]|2\d|3[01])\./.test(ip) ? 2 : /^(192\.168|10)\./.test(ip) ? 0 : 1);
+  return out.sort((a, b) => rank(a) - rank(b));
 }
 
 function safeJoin(base, rel) {
